@@ -1,0 +1,77 @@
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: .6rem 1rem;
+  padding: .8rem clamp(.75rem, 2vw, 1rem);
+}
+.map-toolbar > .controls {
+  flex: 1 1 20rem;
+  min-width: 0;
+  padding: 0;
+}
+.map-toolbar-actions {
+  flex: none;
+}
+.map-help-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+}
+.map-help-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  border: 1px solid currentColor;
+  border-radius: 48% 52% 47% 53%;
+  font: italic 700 1em/1 Georgia, serif;
+}
+dialog.map-help {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(1rem, 4vw, 1.6rem);
+  overflow: auto;
+  color: #172b2e;
+  background: #fffcf1;
+  border: 2px solid #172b2e;
+  border-radius: .9rem .65rem 1.1rem .7rem;
+  box-shadow: .22rem .24rem 0 #172b2e;
+}
+.map-help::backdrop {
+  background: rgb(23 43 46 / .52);
+}
+.map-help h2 {
+  margin: 0 0 .85rem;
+  font-size: 1.35rem;
+}
+.map-help h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.map-help-gestures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem 1.3rem;
+}
+.map-help ul {
+  margin: .3rem 0 0;
+  padding-inline-start: 1.15rem;
+}
+.map-help li + li {
+  margin-top: .32rem;
+}
+.map-help p {
+  margin: 1rem 0;
+}
+.map-help form {
+  display: flex;
+  justify-content: end;
+}
+@media (max-width: 30rem) {
+  .map-help-gestures {
+    grid-template-columns: 1fr;
+  }
+}

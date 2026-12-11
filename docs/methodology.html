@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore the project notebook and the solar modeling workflow.">
+<title>Methodology | Solar for Concrete Jungle</title>
+<link rel="stylesheet" href="./assets/editorial.css">
+</head>
+<body class="editorial">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><a class="site-brand" href="./index.html">
+  <span class="site-brand-mark" aria-hidden="true"></span>
+  <span>Solar for Concrete Jungle</span>
+</a><nav class="site-nav" aria-label="Project">
+  <details class="map-menu">
+    <summary>Map <span class="map-chevron" aria-hidden="true"></span></summary>
+    <div class="map-menu-links">
+      <a href="./hk_solar_regional_annual.html">Annual atlas</a>
+      <a href="./hk_solar_regional_hourly.html">Hourly atlas</a>
+    </div>
+  </details>
+  <a href="./data-sources.html">Data sources</a>
+  <a href="./methodology.html" aria-current="page">Methodology</a>
+  <a href="./conclusion.html">Conclusion</a>
+  <a href="./limitation.html">Limitation</a>
+</nav></header>
+<main id="main-content" class="prose-page" tabindex="-1">
+<h1>Methodology</h1>
+<p class="lede">The project follows sunlight from weather records to three-dimensional building surfaces. The maps show the energy those surfaces receive. The notebook estimates how much electricity could be generated on screened roof and façade area.</p>
+<p><a href="./assets/hkfp.ipynb" download>Download hkfp.ipynb</a> · <a href="https://github.com/S3corper/MUSA-6950-Final-Project-Solar-for-Concrete-Jungle/archive/refs/heads/main.zip">Download the repository ZIP</a> · <a href="https://github.com/S3corper/MUSA-6950-Final-Project-Solar-for-Concrete-Jungle/releases/tag/v1.0.0">Download research data and saved results</a></p>
+<p>The notebook includes all 46 cells and selected saved outputs. The repository ZIP includes the Python modules, Conda environment file and core data. Open JupyterLab from the extracted folder. The research data release includes the source cache and the full saved notebook. A first run can also fetch the missing source sheets and train the roof model.</p>
+
+<section aria-labelledby="study-grids">
+  <h2 id="study-grids">Align the study areas and 3D surfaces</h2>
+  <p>Georeference the four traced study polygons in Hong Kong Grid (EPSG:2326). Rasterize building and infrastructure meshes to a 1 m digital surface model, then align 25 cm aerial imagery and rooftop ownership. Keep a buffer so surrounding buildings can cast shadows into each polygon.</p>
+  <figure class="notebook-output">
+    <img src="./assets/notebook-study-areas.png" width="847" height="711" alt="Four traced study polygons for Central, Mong Kok, Kwun Tong and Tin Shui Wai" loading="lazy" decoding="async">
+    <figcaption>Study outlines plotted by Step 1 of <code>hkfp.ipynb</code>.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="screen-surfaces">
+  <h2 id="screen-surfaces">Find roof and wall area for screening</h2>
+  <p>A U-Net classifies roof pixels as possible obstruction or available area, within the mesh-derived footprint. Central and Mong Kok supply the training patches, Kwun Tong supplies validation patches and Tin Shui Wai is held out for testing.</p>
+  <p>For façades, group near-vertical triangles by orientation and plane. Apply neighborhood window-to-wall assumptions, base and top exclusions, 0.5 m side setbacks and deductions for adjoining obstructions.</p>
+  <figure class="notebook-output">
+    <img src="./assets/notebook-roof-segmentation.png" width="1010" height="1111" alt="Four rows of aerial imagery with corresponding mesh reference masks and U-Net predictions. Gray-blue marks background, pink marks possible obstructions and pale green marks available roof." loading="lazy" decoding="async">
+    <figcaption>Step 2A compares the orthophoto, mesh-derived reference and U-Net prediction for each area. Imagery and meshes are from the Hong Kong Lands Department.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="simulate-sun">
+  <h2 id="simulate-sun">Model sunlight over time</h2>
+  <p>Match 2024 NASA POWER radiation estimates to measured King's Park daily totals, preserving each day's modeled hourly profile and direct-to-diffuse split. Trace shadows on the buffered 1 m mesh grid out to 174 m. The notebook simulates horizontal roof irradiation and vertical façade irradiation with pvlib.</p>
+  <details class="notebook-cell">
+    <summary>Read the weather calibration cell</summary>
+    <pre><code># Read King's Park daily global solar radiation to calibrate the hourly NASA POWER inputs.
+HKO_DAILY = f'https://data.weather.gov.hk/weatherAPI/cis/csvfile/KP/{YEAR}/daily_KP_GSR_{YEAR}.csv'
+daily_file=cached(RAW/f'hko-kings-park-solar-{YEAR}.csv',lambda:get(HKO_DAILY))
+daily_csv=pd.read_csv(daily_file,skiprows=3,header=None,names=['year','month','day','global_mj','status'],encoding='utf-8-sig')
+daily_csv['date']=pd.to_datetime(daily_csv[['year','month','day']].apply(pd.to_numeric,errors='coerce'),errors='coerce')
+# Convert MJ per square meter to Wh per square meter and keep complete, positive observations.
+daily_csv['global_wh']=pd.to_numeric(daily_csv.global_mj,errors='coerce')*1000/3.6
+observed=daily_csv.loc[(daily_csv.status=='C') &amp; daily_csv.date.notna() &amp; daily_csv.global_wh.gt(0)].set_index('date').global_wh
+weather_audit={}
+
+
+def apply_hko_calibration(hourly, area):
+    # Align UTC POWER timestamps to Hong Kong calendar days before comparing daily totals.
+    local_day=hourly.index.tz_convert('Asia/Hong_Kong').tz_localize(None).normalize()
+    modeled=hourly.ghi.groupby(local_day).sum()
+    observed_aligned=observed.reindex(modeled.index)
+    use=modeled.gt(0) &amp; observed_aligned.notna()
+    # Use the same station target in all areas, so matched days share an unshaded GHI total.
+    # Scale all hourly components together; unmatched days keep the original POWER values.
+    scale=(observed_aligned/modeled).where(use,1.)
+    calibrated=hourly.mul(scale.reindex(local_day).to_numpy(),axis=0)
+    # Check the calibrated totals against the observations and record days that used the fallback.
+    calibrated_daily=calibrated.ghi.groupby(local_day).sum()
+    assert np.allclose(calibrated_daily[use],observed_aligned[use])
+    weather_audit[area['name']]=dict(observed_days=int(use.sum()),fallback_days=int((~use).sum()),
+                   unscaled_kwh_m2=float(hourly.ghi.sum()/1000),calibrated_kwh_m2=float(calibrated.ghi.sum()/1000))
+    return calibrated</code></pre>
+  </details>
+  <figure class="notebook-output">
+    <img src="./assets/notebook-central-ground-shadows.png" width="1261" height="448" alt="Central maps compare shadow on open ground and rooftops at 9 a.m., noon and 3 p.m. on December 21 in Hong Kong time." loading="lazy" decoding="async">
+    <figcaption>The notebook's Central ground-shadow check uses an additional 5 m terrain layer and samples open land.</figcaption>
+  </figure>
+  <div class="central-sunlight" id="central-sunlight">
+    <h3>Central direct sunlight by season</h3>
+    <p>Compare the notebook’s modeled direct sunlight from 07:00 to 18:00 Hong Kong time on the winter and summer solstices. Each slider uses the same map extent and classes.</p>
+    <ul class="central-sunlight-legend" aria-label="Sunlight classes">
+      <li><span class="central-sunlight-swatch" aria-hidden="true"></span>Ground in sun</li>
+      <li><span class="central-sunlight-swatch" aria-hidden="true"></span>Ground in shade</li>
+      <li><span class="central-sunlight-swatch" aria-hidden="true"></span>Roof in sun</li>
+      <li><span class="central-sunlight-swatch" aria-hidden="true"></span>Roof in shade</li>
+    </ul>
+    <p class="central-sunlight-status" role="status" hidden>Loading the interactive sunlight maps.</p>
+    <noscript><p>Enable JavaScript to use the hourly controls.</p></noscript>
+    <div class="central-sunlight-panels">
+      <div class="central-sunlight-card" data-season="Winter">
+        <h4>Winter · 21 December 2024</h4>
+        <canvas width="631" height="509" role="img" aria-label="Central winter map of direct sun and shade" aria-describedby="winter-sunlight-stats"></canvas>
+        <div class="central-sunlight-control">
+          <label for="winter-sunlight-hour">Winter hour</label>
+          <output for="winter-sunlight-hour">12:00 HKT</output>
+        </div>
+        <input id="winter-sunlight-hour" type="range" min="7" max="18" step="1" value="12" disabled>
+        <p class="central-sunlight-stats" id="winter-sunlight-stats"></p>
+      </div>
+      <div class="central-sunlight-card" data-season="Summer">
+        <h4>Summer · 21 June 2024</h4>
+        <canvas width="631" height="509" role="img" aria-label="Central summer map of direct sun and shade" aria-describedby="summer-sunlight-stats"></canvas>
+        <div class="central-sunlight-control">
+          <label for="summer-sunlight-hour">Summer hour</label>
+          <output for="summer-sunlight-hour">12:00 HKT</output>
+        </div>
+        <input id="summer-sunlight-hour" type="range" min="7" max="18" step="1" value="12" disabled>
+        <p class="central-sunlight-stats" id="summer-sunlight-stats"></p>
+      </div>
+    </div>
+    <p class="central-sunlight-note">These are the saved <code>hkfp.ipynb</code> classes, displayed on its 3 m plotting grid. The model traces rooftop shadows on a 1 m grid and samples open land using 5 m terrain. Unclassified areas show the Lands Department aerial image.</p>
+  </div>
+  <link rel="stylesheet" href="./assets/central-sunlight.css">
+  <script src="./assets/central-sunlight.js" defer></script>
+</section>
+
+<section aria-labelledby="irradiation-overlays">
+  <h2 id="irradiation-overlays">Shaded rooftop irradiation over aerial imagery</h2>
+  <p>The notebook’s Step 7 figure overlays the 1 m rooftop grids on aerial imagery. A shared scale from zero to about 1,390 kWh/m² shows how much sunlight reached each roof surface in 2024 after accounting for building shadows. Lighter colors indicate higher irradiation.</p>
+  <p>White lines trace the study boundaries. Aerial imagery is visible where the model has no rooftop value. Image capture dates can differ from the model year. <a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-true-digital-orthophoto">Hong Kong Lands Department True Digital Orthophoto series</a></p>
+  <figure class="notebook-output">
+    <img src="./assets/notebook-irradiation-overlays.png" width="958" height="811" alt="Four aerial maps of shaded annual rooftop irradiation. Central and Mong Kok are above Kwun Tong and Tin Shui Wai. Warmer roof colors follow a shared scale and mark higher irradiation." loading="lazy" decoding="async">
+    <figcaption>Mean modeled rooftop irradiation in 2024 was 1,100.8 kWh/m² in Central, 1,121.0 in Mong Kok, 1,156.7 in Kwun Tong and 1,209.8 in Tin Shui Wai. <a href="./assets/notebook-irradiation-overlays.png">Open the full-size figure</a></figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="screen-pv">
+  <h2 id="screen-pv">Estimate PV generation</h2>
+  <p>Keep available roof pixels that receive at least 1,000 kWh/m²/year for the main scenario, and check sensitivity at 900 and 1,100. Keep eligible south-, east- and west-facing walls that receive at least 800 kWh/m²/year and direct sun during at least 40% of modeled daylight hours.</p>
+  <p>Multiply screened area by modeled irradiation, the assumed panel efficiency, the performance ratio and the packing factor. The rooftop scenario uses 21%, 80% and 75%. The façade scenario uses 18%, 75% and 90%. Add both estimates by building and study area.</p>
+  <details class="notebook-cell">
+    <summary>Read the suitability screening cell</summary>
+    <pre><code>THRESHOLDS = (900,1000,1100)
+DEFAULT = 1000
+WALL_POA_MIN,WALL_SUN_MIN = 800,.40
+
+for name,grid in grids.items():
+    # Repeat each 1 m radiation value on the aligned 25 cm mask; this adds no solar detail.
+    grid['suitable_roof_m2']={}
+    for threshold in THRESHOLDS:
+        qualifies=(grid['annual']&gt;=threshold).repeat(sample_factor,axis=0).repeat(sample_factor,axis=1)
+        qualifies &amp;= grid['roof_available_mask']
+        grid['suitable_roof_m2'][threshold]=meter_sum(qualifies,grid)*RGB_CELL**2
+        if threshold==DEFAULT:
+            write_roof_mask(name,grid,qualifies,'suitability',vector_suffix='suitable')
+
+for wall_input in wall_inputs.values():
+    for face in wall_input['faces']:
+        eligible = face['usable_wall_m2']&gt;0 and face['orientation'] in ('S','E','W')
+        suitable = eligible and face['annual_poa_kwh_m2']&gt;=WALL_POA_MIN and face['daylight_shadow_factor']&gt;=WALL_SUN_MIN
+        sl = slice(face['start'],face['stop'])
+        lit = (wall_input['exposed'][sl] &amp; (wall_input['sample_poa'][sl]&gt;=WALL_POA_MIN)
+               &amp; (wall_input['sample_daylight'][sl]&gt;=WALL_SUN_MIN))
+        # Lowest qualifying sample above the base; this does not certify every higher point.
+        z_min = float(np.min(wall_input['samples'][sl,2][lit])-face['building_base_m']) if lit.any() and eligible else np.nan
+        face.update(suitable=bool(suitable),suitable_wall_m2=face['usable_wall_m2'] if suitable else 0.,
+                    shadow_line_height_m=z_min)
+
+for name,grid in grids.items():
+    roof_area = grid['suitable_roof_m2'][DEFAULT].sum(dtype='float64')
+    eligible_faces = sum(face['suitable'] for face in wall_inputs[name]['faces'])
+    print(f'{name}: {roof_area:,.1f} m² of suitable roof at {DEFAULT:,} kWh/m²/yr; {eligible_faces:,} suitable wall faces')</code></pre>
+  </details>
+  <figure class="notebook-output">
+    <img src="./assets/notebook-pv-comparison.png" width="1111" height="411" alt="The left chart shows the modeled annual PV generation per square kilometer for each area, led by Kwun Tong. The right chart shows suitable roof area falling in every area as the irradiation threshold rises." loading="lazy" decoding="async">
+    <figcaption>Step 7 compares electricity per square kilometer of mapped land and tests the rooftop screening threshold.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="companion-maps">
+  <h2 id="companion-maps">Build the annual and hourly maps</h2>
+  <p>A separate 4 m model extrudes mapped building blocks and assigns them to a study area using a representative point for each footprint. It estimates incident energy on gross roof and wall area using calibrated 2024 weather. The annual map shows the modeled year, and the hourly map shows selected 2024 dates in Hong Kong time.</p>
+  <p><a href="./hk_solar_regional_annual.html">Open the annual atlas</a> · <a href="./hk_solar_regional_hourly.html">Open the hourly atlas</a></p>
+</section>
+</main>
+</body>
+</html>

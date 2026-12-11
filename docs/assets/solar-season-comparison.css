@@ -1,0 +1,103 @@
+.season-comparison {
+  --season-roof: #247969;
+  --season-facade: #bd6740;
+  margin-block-start: 1rem;
+  padding: clamp(0.875rem, 2vw, 1.5rem);
+}
+
+.season-comparison .season-region {
+  font-weight: 700;
+  color: inherit;
+}
+
+.season-table-scroll {
+  margin-block-start: 0.75rem;
+  overflow: auto;
+}
+
+.season-table-scroll:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.season-comparison table {
+  width: 100%;
+  min-width: 27rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.season-comparison th,
+.season-comparison td {
+  padding: 0.65rem 0.5rem;
+  border-block-end: 1px solid rgb(36 63 56 / 18%);
+  text-align: end;
+  vertical-align: middle;
+}
+
+.season-comparison th:first-child {
+  text-align: start;
+}
+
+.season-comparison tbody tr[aria-current="true"] {
+  background: rgb(36 121 105 / 10%);
+}
+
+.season-on-map {
+  display: block;
+  font-size: 0.875em;
+  font-weight: 400;
+}
+
+.season-roof-label::before,
+.season-facade-label::before {
+  content: "";
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-inline-end: 0.35em;
+  border-radius: 2px;
+}
+
+.season-roof-label::before,
+.season-roof {
+  background: var(--season-roof);
+}
+
+.season-facade-label::before,
+.season-facade {
+  background: var(--season-facade);
+}
+
+.season-combined {
+  min-width: 7.5rem;
+  width: min(38%, 22rem);
+  font-weight: 700;
+}
+
+.season-bar {
+  display: flex;
+  height: 0.45rem;
+  margin-block-start: 0.35rem;
+  overflow: hidden;
+  background: rgb(36 63 56 / 10%);
+  border-radius: 3px;
+}
+
+@media (forced-colors: active) {
+  .season-bar {
+    border: 1px solid CanvasText;
+  }
+
+  .season-roof-label::before,
+  .season-roof {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .season-facade-label::before,
+  .season-facade {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

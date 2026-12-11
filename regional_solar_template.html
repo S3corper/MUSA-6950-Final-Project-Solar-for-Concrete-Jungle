@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hong Kong · Regional solar atlas</title>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.133.1/Build/Cesium/Cesium.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.133.1/Build/Cesium/Widgets/widgets.css">
+<style>
+:root{color-scheme:light;font:15px/1.45 system-ui,sans-serif;color:#172b2e;background:#eef2f1}*{box-sizing:border-box}body{margin:0}
+main{width:min(100%,1560px);margin:auto;padding:clamp(14px,3vw,38px)}header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+h1{font-size:clamp(1.9rem,4vw,4rem);letter-spacing:-.06em;line-height:1.05;margin:.15rem 0}
+h2{font-size:1rem;margin:.5rem 0}p{margin:.4rem 0;color:#445b5b}a{color:#116577}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,312px);gap:14px}
+.panel{border:1px solid #cbd8d5;border-radius:12px;overflow:hidden;background:#fff}.metrics{padding:14px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px}
+label{display:inline-flex;gap:.35rem;align-items:center}button,select{font:inherit;color:inherit;background:#f6f9f8;border:1px solid #b9cfca;border-radius:5px;padding:.38rem .55rem;max-width:100%}
+button{cursor:pointer}button:hover{background:#e4efed}input{accent-color:#116577}
+.map-frame{position:relative;border-block:1px solid #e4ebea}
+#scene{height:min(67vh,700px);min-height:360px;background:#f5f7f4;position:relative}
+#steps{width:min(400px,48vw)}output{min-width:9rem;font-variant-numeric:tabular-nums}
+.legend{position:absolute;inset:15px 12px 32px auto;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffffff2;padding:10px 7px;border-radius:8px;border:1px solid #d7e0e1;width:77px;text-align:center;font-size:.75rem;pointer-events:none;color:#23373f;line-height:1.2}
+.ramp{width:15px;flex:1;min-height:45px;border-radius:4px;background:linear-gradient(to bottom,#ed3509,#ff9315,#f9e938,#8cf286,#14dce1,#268be9,#1524bf)}
+.compass{position:absolute;top:15px;left:15px;background:#fffef4ee;border:1px solid #d7e0e1;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;pointer-events:none;font-size:.69rem;color:#195448;font-weight:800}
+.compass span{line-height:1;text-align:center;display:inline-block}.compass b{display:block;font-size:1.05rem;line-height:.85}
+#status,.map-key{padding:6px 12px;color:#435c5a;font-size:.85rem}.map-key{margin:0}#status:empty{display:none}
+dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px;border-bottom:1px solid #dce6e2;padding:6px 0}dt,dd{margin:0}dd{font-weight:700;white-space:nowrap}
+.compare{margin-top:14px;padding:14px;overflow-x:auto}.compare table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.compare th,.compare td{text-align:right;padding:6px;border-bottom:1px solid #dce6e2;white-space:nowrap}.compare th:first-child,.compare td:first-child{text-align:left}.compare tbody tr[aria-current=true]{background:#edf6f4}
+#block{max-width:100%;width:100%}details{font-size:.85rem;margin-top:13px}summary{cursor:pointer}.source{font-size:.82rem;margin-top:14px}
+[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}#scene{height:52vh}}
+</style>
+<main>
+<header><div><h1 id="title">Regional solar atlas</h1><p>Central, Mong Kok, Kwun Tong and Tin Shui Wai · screenshot-traced study areas</p></div><nav aria-label="Atlas views"><a id="other" href="#">Switch atlas</a></nav></header>
+<div class="layout">
+<section class="panel" aria-label="Interactive 3D regional map">
+  <div class="controls">
+    <label>Area <select id="site"></select></label><label><input id="roof" type="checkbox" checked> Roofs</label>
+    <label><input id="walls" type="checkbox" checked> Façades</label><label><input id="boundary" type="checkbox" checked> Boundary</label>
+    <button id="reset" type="button">Fit area</button>
+  </div>
+  <div class="map-frame">
+    <div id="scene"></div>
+    <div class="compass" aria-label="North indicator"><span id="north-arrow">N<b>&#9650;</b></span></div>
+    <div class="legend" aria-label="Incident solar energy color scale"><strong id="scale-max"></strong><span id="unit"></span><span class="ramp"></span><strong>0</strong></div>
+  </div>
+  <div class="controls" id="time-controls" hidden>
+    <label>Date <select id="date"></select></label><button id="play" type="button">Play daylight</button>
+    <input id="steps" type="range" min="0" max="23" value="12" aria-label="Hour in Hong Kong time">
+    <output id="clock" for="steps"></output><label><input id="full-day" type="checkbox"> Color by daily total</label>
+  </div>
+  <p class="map-key">Teal outline: study boundary · Gray outlines: missing heights</p>
+  <div id="status" role="status">Loading regional data…</div>
+</section>
+<aside class="panel metrics">
+  <label for="block">Energy totals for</label><select id="block"></select>
+  <h2 id="period-label">Annual incident energy</h2>
+  <dl><div><dt>Roofs</dt><dd id="roof-energy"></dd></div><div><dt>Façades</dt><dd id="wall-energy"></dd></div><div><dt>Combined</dt><dd id="combined"></dd></div></dl>
+  <section id="daily-totals" hidden><h2>Daily incident energy</h2><dl><div><dt>Roofs</dt><dd id="day-roof"></dd></div><div><dt>Façades</dt><dd id="day-wall"></dd></div><div><dt>Combined</dt><dd id="day-combined"></dd></div></dl></section>
+  <h2>Study coverage</h2>
+  <dl><div><dt>Land area</dt><dd id="land"></dd></div><div><dt>Full outline</dt><dd id="area"></dd></div><div><dt>Modeled building blocks</dt><dd id="buildings"></dd></div>
+  <div><dt>Missing or invalid heights</dt><dd id="missing"></dd></div></dl>
+  <details><summary>Method and limitations</summary>
+  <p>A full-region screening model based on Lands Department building footprints and elevations. Roofs are flat at mapped block-top heights; façades are extruded from footprint edges. The model uses a 4 m building-height grid and 174 m shadow search, without terrain, trees, glazing or rooftop equipment.</p>
+  <p>Approximate boundaries were traced from the supplied red Google Maps outlines and aligned with reference landmarks. Building blocks are included when a point on their footprint falls within the boundary; nearby outside buildings still cast shadows.</p>
+  <p>Gray outlines identify buildings with no valid height in the source. They are not assigned solar values and are excluded from the totals and shadow model.</p>
+  <p>Energy values are modeled sunlight received, not electricity production or PV suitability. Weather is calibrated 2024 NASA POWER radiation. All hours use Hong Kong time.</p></details>
+</aside>
+</div>
+<section class="panel compare">
+  <h2>Regional comparison per km² of land</h2>
+  <p id="compare-unit"></p>
+  <table><thead><tr><th scope="col">Region</th><th scope="col">Land km²</th><th scope="col">Roofs</th><th scope="col">Façades</th><th scope="col">Combined</th></tr></thead><tbody id="compare-body"></tbody></table>
+</section>
+<p class="source"><a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-building">Building geometry: Hong Kong Lands Department / CSDI</a> · <a href="https://power.larc.nasa.gov/">NASA POWER</a> · <a href="https://data.gov.hk/en-data/dataset/hk-hko-rss-daily-global-solar-radiation">Hong Kong Observatory</a> · screenshot alignment using <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+</main>
+<script id="regional-data" type="text/plain">__REGIONAL_DATA__</script>
+<script>
+const MODE='__MODE__', hourly=MODE==='hourly';
+const el=id=>document.getElementById(id), site=el('site'), block=el('block'), date=el('date'), step=el('steps'), daily=el('full-day');
+const fmt=new Intl.NumberFormat('en-HK',{maximumFractionDigits:1});
+const energy=n=>fmt.format(n)+' kWh', label=h=>String(h).padStart(2,'0')+':00';
+const WIDTH=512, palette=[[21,36,191],[38,139,233],[20,220,225],[140,242,134],[249,233,56],[255,147,21],[237,53,9]];
+let data,viewer,current,outlines,serial=0,clock=null;
+const cache=new Map();
+function bytes(input){return Uint8Array.from(atob(input),s=>s.charCodeAt(0));}
+async function inflate(input){
+  const blob=new Blob([bytes(input)]);
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+function color(value,max){
+  const f=Math.min(6,Math.max(0,value/max*6)), i=Math.min(5,Math.floor(f));
+  return palette[i].map((c,k)=>Math.round(c+(palette[i+1][k]-c)*(f-i)));
+}
+function seriesFor(region,b){
+  return b?{roof:b.hourRoof,wall:b.hourWall}:region.hours;
+}
+function daylight(){
+  const day=Number(date.value)*24, series=data.sites[site.value].hours;
+  const bins=Array.from({length:24},(_,i)=>i).filter(i=>series.roof[day+i]+series.wall[day+i]>0);
+  step.min=bins[0]??0;step.max=bins.at(-1)??23;
+}
+function refresh(){
+  if(!data)return;
+  const region=data.sites[site.value], stats=region.stats, selected=region.blocks[block.value];
+  const day=Number(date.value), h=Number(step.value), start=day*24, index=start+h;
+  const info=seriesFor(region,selected);
+  const sum=list=>list.slice(start,start+24).reduce((a,b)=>a+b,0);
+  const allRoof=sum(info.roof),allWall=sum(info.wall);
+  const roofValue=hourly?(daily.checked?allRoof:info.roof[index]):(selected?.roof??stats.annual_roof_kwh);
+  const wallValue=hourly?(daily.checked?allWall:info.wall[index]):(selected?.wall??stats.annual_wall_kwh);
+  el('period-label').textContent=hourly?(daily.checked?'Day shown on map':'Incident energy this hour'):'Annual incident energy';
+  el('clock').value=daily.checked?'Full day · HKT':label(h)+'–'+label(h+1)+' HKT';
+  step.disabled=daily.checked;
+  el('roof-energy').textContent=energy(roofValue);el('wall-energy').textContent=energy(wallValue);
+  el('combined').textContent=energy(roofValue+wallValue);
+  el('day-roof').textContent=energy(allRoof);el('day-wall').textContent=energy(allWall);
+  el('day-combined').textContent=energy(allRoof+allWall);
+  el('area').textContent=fmt.format(stats.area_km2)+' km²';
+  el('land').textContent=stats.land_km2.toFixed(3)+' km²';
+  el('buildings').textContent=fmt.format(stats.modeled_blocks)+' / '+fmt.format(stats.catalog_blocks);
+  el('missing').textContent=fmt.format(stats.excluded_height_blocks);
+  el('scale-max').textContent=hourly?(daily.checked?'6':'1'):'1,400';
+  el('unit').textContent=hourly?(daily.checked?'kWh/m² / day':'kWh/m² / hour'):'kWh/m² / year';
+  el('compare-unit').textContent=hourly?(daily.checked?'MWh/km² of land for the selected day':'MWh/km² of land for the selected hour (HKT)'):'2024 modeled incident solar energy · GWh/km² of land';
+  const comparison=el('compare-body');comparison.replaceChildren();
+  for(const [name,item] of Object.entries(data.sites)){
+    const a=item.stats, unit=hourly?1000:1e6;
+    const r=hourly?(daily.checked?sum(item.hours.roof):item.hours.roof[index]):a.annual_roof_kwh;
+    const w=hourly?(daily.checked?sum(item.hours.wall):item.hours.wall[index]):a.annual_wall_kwh;
+    const row=comparison.insertRow();row.setAttribute('aria-current',String(name===site.value));
+    for(const value of [name,a.land_km2.toFixed(3),...([r,w,r+w].map(value=>fmt.format(value/a.land_km2/unit)))])
+      row.insertCell().textContent=value;
+  }
+  if(!current||!viewer)return;
+  for(const layer of current){
+    const {count,buffer,texture,values,annual,height}=layer;
+    const max=hourly?(daily.checked?6000:1000):1400;
+    for(let i=0;i<count;i++){
+      let value=annual[i];
+      if(hourly){
+        value=0;
+        if(daily.checked){for(let j=0;j<24;j++)value+=values[(start+j)*count+i];}
+        else value=values[index*count+i];
+      }
+      const [r,g,b]=color(value,max);
+      buffer[i*4]=r;buffer[i*4+1]=g;buffer[i*4+2]=b;buffer[i*4+3]=255;
+    }
+    texture.copyFrom({source:{width:WIDTH,height,arrayBufferView:buffer}});
+  }
+  viewer.scene.requestRender();
+}
+function mesh(rows, wall, values){
+  const count=rows.length, height=Math.ceil(count/WIDTH);
+  const annual=rows.map(row=>row[wall?3:2]);
+  const positionIndex=wall?4:3, n=rows.reduce((sum,row)=>sum+row[positionIndex].length,0)/3;
+  const p=new Float64Array(n*3), st=new Float32Array(n*2),tmp=new Cesium.Cartesian3();
+  let cursor=0;
+  for(let face=0;face<count;face++){
+    const flat=rows[face][positionIndex],s=(face%WIDTH+.5)/WIDTH,t=(Math.floor(face/WIDTH)+.5)/height;
+    for(let pos=0;pos<flat.length;pos+=3,cursor++){
+      Cesium.Cartesian3.fromDegrees(flat[pos],flat[pos+1],flat[pos+2],undefined,tmp);
+      p[cursor*3]=tmp.x;p[cursor*3+1]=tmp.y;p[cursor*3+2]=tmp.z;
+      st[cursor*2]=s;st[cursor*2+1]=t;
+    }
+  }
+  const buffer=new Uint8Array(WIDTH*height*4);
+  const texture=new Cesium.Texture({context:viewer.scene.context,width:WIDTH,height,
+    source:{width:WIDTH,height,arrayBufferView:buffer},flipY:false,sampler:new Cesium.Sampler({
+      minificationFilter:Cesium.TextureMinificationFilter.NEAREST,magnificationFilter:Cesium.TextureMagnificationFilter.NEAREST})});
+  const material=new Cesium.Material({fabric:{uniforms:{shade:Cesium.Material.DefaultImageId},source:
+    'czm_material czm_getMaterial(czm_materialInput mIn) {czm_material m=czm_getDefaultMaterial(mIn);m.diffuse=texture(shade,mIn.st).rgb;return m;}'}});
+  material.uniforms.shade=texture;
+  const appearance=new Cesium.Appearance({material,translucent:false,closed:false,
+    vertexShaderSource:'in vec3 position3DHigh;in vec3 position3DLow;in float batchId;in vec2 st;out vec2 uv;void main(){uv=st;gl_Position=czm_modelViewProjectionRelativeToEye*czm_computePosition();}',
+    fragmentShaderSource:'in vec2 uv;void main(){czm_materialInput m;m.st=uv;out_FragColor=vec4(czm_getMaterial(m).diffuse,1.0);}',
+    renderState:Cesium.Appearance.getDefaultRenderState(false,false)});
+  const geometry=new Cesium.Geometry({attributes:new Cesium.GeometryAttributes({
+    position:new Cesium.GeometryAttribute({componentDatatype:Cesium.ComponentDatatype.DOUBLE,componentsPerAttribute:3,values:p}),
+    st:new Cesium.GeometryAttribute({componentDatatype:Cesium.ComponentDatatype.FLOAT,componentsPerAttribute:2,values:st})}),
+    primitiveType:Cesium.PrimitiveType.TRIANGLES,boundingSphere:Cesium.BoundingSphere.fromVertices(p)});
+  const primitive=viewer.scene.primitives.add(new Cesium.Primitive({geometryInstances:new Cesium.GeometryInstance({geometry}),
+    appearance,asynchronous:false,allowPicking:false,vertexCacheOptimize:false,compressVertices:false}));
+  return {primitive,texture,buffer,count,height,values,annual};
+}
+function fit(){
+  if(!viewer||!data)return;
+  const [west,south,east,north]=data.sites[site.value].extent;
+  const rectangle=Cesium.Rectangle.fromDegrees(west-.0003,south-.0003,east+.0003,north+.0003);
+  const sphere=Cesium.BoundingSphere.fromRectangle3D(rectangle,Cesium.Ellipsoid.WGS84,45);
+  viewer.camera.flyToBoundingSphere(sphere,{duration:0,offset:new Cesium.HeadingPitchRange(.3,-.82,sphere.radius*2.7)});
+}
+function layers(){
+  if(!viewer)return;
+  if(current){current[0].primitive.show=el('roof').checked;current[1].primitive.show=el('walls').checked;}
+  if(outlines)outlines.show=el('boundary').checked;
+  viewer.scene.requestRender();
+}
+async function changeSite(){
+  const key=site.value, region=data.sites[key], version=++serial;
+  block.replaceChildren(new Option('Whole study area',''),...Object.entries(region.blocks).map(([k,b])=>new Option(b.name?b.name+' · '+b.id:b.id,k)));
+  if(current)for(const layer of current)layer.primitive.show=false;
+  current=null;
+  if(hourly)daylight();
+  refresh();
+  if(!viewer)return;
+  if(outlines)viewer.dataSources.remove(outlines,true);
+  outlines=new Cesium.CustomDataSource(key+' boundary');
+  for(const ring of region.rings){
+    const positions=Cesium.Cartesian3.fromDegreesArrayHeights(ring);
+    const line=new Cesium.PolylineOutlineMaterialProperty({color:Cesium.Color.fromCssColorString('#087d82'),outlineColor:Cesium.Color.WHITE,outlineWidth:1});
+    outlines.entities.add({polyline:{positions,width:3,material:line,depthFailMaterial:line}});
+  }
+  for(const ring of region.missingRings){
+    outlines.entities.add({polyline:{positions:Cesium.Cartesian3.fromDegreesArrayHeights(ring),
+      width:2,material:Cesium.Color.fromCssColorString('#718281')}});
+  }
+  viewer.dataSources.add(outlines);
+  fit();
+  try{
+    if(!cache.has(key)){
+      el('status').textContent='Preparing roofs and façades…';
+      const arrays=hourly?await Promise.all([inflate(region.roofWh),inflate(region.wallWh)]):[];
+      if(version!==serial)return;
+      cache.set(key,[mesh(region.roofs,false,hourly?new Uint16Array(arrays[0]):null),
+                     mesh(region.walls,true,hourly?new Uint16Array(arrays[1]):null)]);
+    }
+    current=cache.get(key);layers();refresh();el('status').textContent='';
+  }catch(error){console.warn(error);el('status').textContent='3D rendering unavailable. Energy totals are still shown.';}
+}
+function stop(){clearInterval(clock);clock=null;el('play').textContent='Play daylight';}
+el('play').onclick=()=>{if(clock){stop();return;}daily.checked=false;step.value=step.min;refresh();
+  el('play').textContent='Pause';clock=setInterval(()=>{if(Number(step.value)>=Number(step.max)){stop();return;}step.value=Number(step.value)+1;refresh();},500);
+};
+for(const input of [step,daily,block])input.addEventListener('input',()=>{stop();refresh();});
+date.onchange=()=>{stop();if(hourly)daylight();refresh();};
+for(const key of ['roof','walls','boundary'])el(key).onchange=layers;
+site.onchange=()=>{stop();changeSite();};el('reset').onclick=fit;
+async function start(){
+  el('title').textContent=hourly?'Hourly regional solar atlas':'Annual regional solar atlas';
+  el('other').href=hourly?'hk_solar_regional_annual.html':'hk_solar_regional_hourly.html';
+  el('other').textContent=hourly?'Open annual atlas':'Open hourly atlas';
+  el('time-controls').hidden=el('daily-totals').hidden=!hourly;
+  data=JSON.parse(new TextDecoder().decode(await inflate(el('regional-data').textContent.trim())));
+  for(const key of Object.keys(data.sites))site.add(new Option(key,key));
+  for(const [i,d] of data.dates.entries())date.add(new Option(d,i));
+  date.value=String(data.dates.length-1);
+  try{
+    viewer=new Cesium.Viewer('scene',{animation:false,timeline:false,baseLayerPicker:false,baseLayer:false,
+      geocoder:false,homeButton:false,fullscreenButton:false,navigationHelpButton:false,sceneModePicker:false,
+      infoBox:false,selectionIndicator:false,scene3DOnly:true,msaaSamples:1,requestRenderMode:true,maximumRenderTimeChange:Infinity});
+    viewer.scene.globe.baseColor=Cesium.Color.fromCssColorString('#f5f7f4');
+    viewer.scene.backgroundColor=Cesium.Color.fromCssColorString('#f5f7f4');
+    if(viewer.scene.skyAtmosphere)viewer.scene.skyAtmosphere.show=false;
+    viewer.scene.postRender.addEventListener(()=>{
+      el('north-arrow').style.transform='rotate('+(-Cesium.Math.toDegrees(viewer.camera.heading))+'deg)';
+    });
+    viewer.scene.renderError.addEventListener((_scene,error)=>{
+      console.warn(error);el('status').textContent='3D rendering unavailable. Energy totals are still shown.';
+    });
+    await changeSite();
+  }catch(error){console.warn(error);viewer=null;await changeSite();el('status').textContent='3D rendering unavailable. Energy totals are still shown.';}
+}
+start().catch(error=>{console.warn(error);el('status').textContent='Could not load the regional data.';});
+</script>
+</html>
+

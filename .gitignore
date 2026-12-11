@@ -1,0 +1,14 @@
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
+.vscode/
+*.download
+*.part
+data/raw/resnet34-imagenet.pth
+data/raw/tdop-*.zip
+data/raw/*-mesh.zip
+data/raw/region_sheets/*.zip
+data/raw/region_sheets/*.tif
+outputs/full_region/roof_patches/
+outputs/full_region/hk_solar_atlas.html

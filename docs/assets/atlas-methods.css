@@ -1,0 +1,63 @@
+.atlas-methods-open {
+  margin-top: .3rem;
+  min-height: 44px;
+}
+
+.atlas-methods {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: min(80vh, 34rem);
+  max-height: min(80dvh, 34rem);
+  overflow: auto;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  color: var(--ink, #1f2927);
+  background: var(--paper, #fffaf0);
+  border: 2px solid currentColor;
+  border-radius: .55rem .35rem .75rem .4rem;
+  box-shadow: .24rem .28rem 0 rgba(23, 43, 46, .4);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.atlas-methods::backdrop {
+  background: rgba(21, 33, 31, .5);
+}
+
+.atlas-methods-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .7rem;
+}
+
+.atlas-methods-heading h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 4vw, 1.55rem);
+  line-height: 1.2;
+}
+
+.atlas-methods-heading button {
+  min-height: 44px;
+}
+
+.atlas-methods ul {
+  margin: .85rem 0;
+  padding-inline-start: 1.25rem;
+}
+
+.atlas-methods li + li {
+  margin-top: .55rem;
+}
+
+.atlas-methods-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+}
+
+.atlas-methods :focus-visible,
+.atlas-methods-open:focus-visible {
+  outline: 3px solid var(--focus, #116577);
+  outline-offset: 3px;
+}

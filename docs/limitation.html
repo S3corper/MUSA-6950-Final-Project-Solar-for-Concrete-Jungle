@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Assumptions, coverage, and limits of the Hong Kong solar study.">
+<title>Limitation | Solar for Concrete Jungle</title>
+<link rel="stylesheet" href="./assets/editorial.css">
+</head>
+<body class="editorial">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><a class="site-brand" href="./index.html">
+  <span class="site-brand-mark" aria-hidden="true"></span>
+  <span>Solar for Concrete Jungle</span>
+</a><nav class="site-nav" aria-label="Project">
+  <details class="map-menu">
+    <summary>Map <span class="map-chevron" aria-hidden="true"></span></summary>
+    <div class="map-menu-links">
+      <a href="./hk_solar_regional_annual.html">Annual atlas</a>
+      <a href="./hk_solar_regional_hourly.html">Hourly atlas</a>
+    </div>
+  </details>
+  <a href="./data-sources.html">Data sources</a>
+  <a href="./methodology.html">Methodology</a>
+  <a href="./conclusion.html">Conclusion</a>
+  <a href="./limitation.html" aria-current="page">Limitation</a>
+</nav></header>
+<main id="main-content" class="prose-page" tabindex="-1">
+<h1>Limitation</h1>
+<p class="lede">These maps compare modeled opportunities across four traced study areas. They support screening and help identify buildings for closer assessment.</p>
+
+<section aria-labelledby="space-limits">
+  <h2 id="space-limits">Boundaries and building geometry</h2>
+  <p>Study polygons were traced from screenshots and aligned to landmarks. The notebook clips mesh surfaces to the study polygons. The companion maps assign whole building blocks by a representative point, so coverage can differ at the edges.</p>
+  <p>The regional incident maps approximate roofs as flat and walls as vertical extrusions. The radiation model excludes buildings without valid heights, terrain, trees, glazing, rooftop equipment and objects beyond its 174 m shadow search.</p>
+</section>
+
+<section aria-labelledby="radiation-limits">
+  <h2 id="radiation-limits">Weather and shadows</h2>
+  <p>The four areas use the same gridded NASA POWER radiation profile and the same King's Park daily calibration target for 2024. The weather inputs cannot distinguish neighborhood microclimates. The hourly maps sample individual dates, so differences also reflect each day's weather.</p>
+  <p>The hourly Sun and shade view shows modeled direct-sun obstruction at the midpoint of each hour. Ground classes come from a flat-ground calculation draped over the displayed terrain. Roof classes use the majority of modeled samples on each block. A shaded surface can still receive diffuse light.</p>
+</section>
+
+<section aria-labelledby="pv-limits">
+  <h2 id="pv-limits">PV assumptions and validation</h2>
+  <p>The U-Net was tested against mesh-derived proxy labels in Tin Shui Wai. Intersection over union was 0.766 for available roof and 0.182 for obstacles. These scores measure agreement with the proxy. The station calibration matched 366 daily observations across the four areas.</p>
+  <p>Façade window fractions, setbacks, panel packing and system efficiencies are scenario assumptions. The results leave structural capacity, access, approvals and installed production for site-specific assessment. Matched manual roof, EMSD irradiation and Feed-in Tariff comparisons were pending in the notebook's saved run.</p>
+  <p><a href="./assets/notebook-validation-report.md" download>Download the notebook's validation report</a></p>
+</section>
+</main>
+</body>
+</html>

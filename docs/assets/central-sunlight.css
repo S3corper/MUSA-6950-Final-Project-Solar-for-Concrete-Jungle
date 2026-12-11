@@ -1,0 +1,86 @@
+.central-sunlight {
+  margin-block: 1.5rem 2rem;
+}
+
+.central-sunlight-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.1rem;
+  padding: 0;
+  margin: .7rem 0 1rem;
+  list-style: none;
+}
+
+.editorial .central-sunlight-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0;
+}
+
+.central-sunlight-swatch {
+  width: .9rem;
+  height: .9rem;
+  border: 1px solid var(--control-rule);
+  border-radius: 3px;
+}
+
+.central-sunlight-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.central-sunlight-card {
+  min-width: 0;
+  margin: 0;
+  padding: .8rem;
+  border: 1px solid var(--rule);
+  border-radius: .55rem;
+  background: var(--paper);
+}
+
+.central-sunlight-card h4 {
+  margin: 0 0 .5rem;
+  font: 700 1rem var(--body);
+}
+
+.central-sunlight-card canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  background: var(--paper) url("./notebook-central-sunlight-aerial.webp") center / 100% 100%;
+}
+
+.central-sunlight-control {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  margin-top: .6rem;
+}
+
+.central-sunlight-card input {
+  display: block;
+  width: 100%;
+  min-height: 24px;
+  margin: .15rem 0 0;
+  accent-color: var(--action);
+}
+
+.central-sunlight-card output {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.central-sunlight-note, .central-sunlight-card .central-sunlight-stats {
+  margin: .25rem 0 0;
+  font-size: .9rem;
+}
+
+@media (max-width: 37rem) {
+  .central-sunlight-panels {
+    grid-template-columns: 1fr;
+  }
+}
