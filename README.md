@@ -26,7 +26,7 @@ conda activate solar-hk
 jupyter lab hkfp.ipynb
 ```
 
-Run cells from the top. The first modeling run needs several gigabytes of working space, and training and simulation may take substantial time. The notebook can fetch Lands Department mesh and imagery sheets when the files are missing. To recreate the source inputs used by the saved run, extract `notebook-inputs.zip` from the [release](https://github.com/S3corper/MUSA-6950-Final-Project-Solar-for-Concrete-Jungle/releases/tag/v1.0.0) into the repository root. The release imagery preserves the original 25 cm pixels across the notebook’s extraction windows.
+Run cells from the top. The first modeling run needs several gigabytes of working space, and training and simulation may take substantial time. The notebook can fetch Lands Department mesh and imagery sheets when the files are missing. To recreate the source inputs used by the saved run, extract `notebook-inputs.zip` and `notebook-orthophotos.zip` from the [release](https://github.com/S3corper/MUSA-6950-Final-Project-Solar-for-Concrete-Jungle/releases/tag/v1.0.0) into the repository root. The release imagery preserves the original 25 cm pixels across the notebook’s extraction windows.
 
 For an offline rerun, also download the [upstream torchvision ResNet-34 weights](https://download.pytorch.org/models/resnet34-b627a593.pth) to `data/raw/resnet34-imagenet.pth`, install the environment before going offline, and set `CACHE_ONLY = True` in the setup cell. The hosted atlas uses public basemap services and the Cesium CDN. The notebook's separately generated PV map offers optional external building context if a valid Lands Department tileset URL is configured through `HK_LANDSD_3D_TILESET_URL`.
 
