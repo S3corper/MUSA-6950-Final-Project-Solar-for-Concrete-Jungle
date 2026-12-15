@@ -30,15 +30,13 @@ button{cursor:pointer}button:hover{background:#e4efed}input{accent-color:#116577
 .compass span{line-height:1;text-align:center;display:inline-block}.compass b{display:block;font-size:1.05rem;line-height:.85}
 #status,.map-key{padding:6px 12px;color:#435c5a;font-size:.85rem}.map-key{margin:0}#status:empty{display:none}
 dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px;border-bottom:1px solid #dce6e2;padding:6px 0}dt,dd{margin:0}dd{font-weight:700;white-space:nowrap}
-.compare{margin-top:14px;padding:14px;overflow-x:auto}.compare table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.compare th,.compare td{text-align:right;padding:6px;border-bottom:1px solid #dce6e2;white-space:nowrap}.compare th:first-child,.compare td:first-child{text-align:left}.compare tbody tr[aria-current=true]{background:#edf6f4}
 #block{max-width:100%;width:100%}details{font-size:.85rem;margin-top:13px}summary{cursor:pointer}.source{font-size:.82rem;margin-top:14px}
 [hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}#scene{height:52vh}}
 </style>
 <link rel="stylesheet" href="./assets/editorial.css">
 <link rel="stylesheet" href="./assets/atlas-help.css">
 <link rel="stylesheet" href="./assets/atlas-methods.css">
-<link rel="stylesheet" href="./assets/solar-season-comparison.css">
-<link rel="stylesheet" href="./assets/solar-rankings.css">
+<link rel="stylesheet" href="./assets/solar-rankings.css?v=cd4c5a8">
 </head>
 <body class="editorial">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -116,19 +114,20 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
     <output id="clock" for="steps"></output><label><input id="full-day" type="checkbox"> Color by daily total</label>
     <label>Hourly map colors <select id="hourly-map-color">
       <option value="energy">Incident energy</option>
-      <option value="sun-shade">Sun and shade</option>
+      <option value="sun-shade" selected>Sun and shade</option>
     </select></label>
   </div>
   <div id="sun-shade-legend" role="group" aria-label="Modeled direct sunlight classes" hidden>
     <ul>
       <li><span data-sun-class="groundSun" aria-hidden="true"></span>Ground in sun</li>
       <li><span data-sun-class="groundShade" aria-hidden="true"></span>Ground in shade</li>
-      <li><span data-sun-class="roofSun" aria-hidden="true"></span>Roof in sun</li>
-      <li><span data-sun-class="roofShade" aria-hidden="true"></span>Roof in shade</li>
+      <li><span data-sun-class="roofSun" aria-hidden="true"></span>Building surface in sun</li>
+      <li><span data-sun-class="roofShade" aria-hidden="true"></span>Building surface in shade</li>
     </ul>
-    <p>Colors show modeled direct sunlight at the middle of the selected hour in Hong Kong. A roof block is in sun when at least half its modeled roof area has a direct view of the sun. The ground model uses flat land between building footprints. Gray façades and displayed terrain provide context.</p>
+    <p>Colors show modeled direct sunlight at the middle of the selected Hong Kong hour. Shade can still receive diffuse light. The ground model uses flat land between building footprints.</p>
     <p id="sun-shade-state"></p>
   </div>
+  <p id="surface-frame-status" class="map-key" role="status" hidden></p>
   <p class="map-key">Teal outline: study boundary · Gray outlines: missing heights</p>
   <div id="status" role="status">Loading regional data…</div>
 </section>
@@ -175,13 +174,9 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
 </script>
 </aside>
 </div>
-<section class="panel compare">
-  <h2>Regional comparison per km² of land</h2>
-  <p id="compare-unit"></p>
-  <table><thead><tr><th scope="col">Region</th><th scope="col">Land km²</th><th scope="col">Roofs</th><th scope="col">Façades</th><th scope="col">Combined</th></tr></thead><tbody id="compare-body"></tbody></table>
-</section>
-<section id="season-comparison" class="panel season-comparison" hidden></section>
-<div id="atlas-rankings"></div>
+<div id="atlas-land-comparison" class="atlas-charts atlas-compact-comparison"></div>
+<div id="season-comparison" class="atlas-charts" hidden></div>
+<div id="atlas-rankings" class="atlas-charts"></div>
 <p class="source"><a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-building">Building geometry: Hong Kong Lands Department / CSDI</a> · <a href="https://power.larc.nasa.gov/">NASA POWER</a> · <a href="https://data.gov.hk/en-data/dataset/hk-hko-rss-daily-global-solar-radiation">Hong Kong Observatory</a> · screenshot alignment using <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
 </main>
 <script src="./assets/solar-context.js"></script>
@@ -189,8 +184,7 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
 <script src="./assets/solar-buildings.js"></script>
 
 <script src="./assets/solar-seasons.js"></script>
-<script src="./assets/solar-season-comparison.js"></script>
-<script src="./assets/solar-rankings.js"></script>
+<script src="./assets/solar-rankings.js?v=cd4c5a8"></script>
 <script type="module">
 const MODE='annual', hourly=MODE==='hourly';
 const el=id=>document.getElementById(id), site=el('site'), block=el('block'), date=el('date'), step=el('steps'), daily=el('full-day');
@@ -198,7 +192,7 @@ const mapColor=el('hourly-map-color');
 const fmt=new Intl.NumberFormat('en-HK',{maximumFractionDigits:1});
 const energy=n=>fmt.format(n)+' kWh', label=h=>String(h).padStart(2,'0')+':00';
 const WIDTH=512, palette=[[21,36,191],[38,139,233],[20,220,225],[140,242,134],[249,233,56],[255,147,21],[237,53,9]];
-let data,viewer,current,outlines,roofExposure,serial=0,clock=null;
+let data,viewer,current,outlines,roofExposure,surfaceRequest,serial=0,clock=null;
 const typologies={
   'Central':'CBD',
   'Mong Kok':'Dense mixed-use',
@@ -247,6 +241,23 @@ function loadRoofExposure(active,index,day,hour){
     refresh();
   });
 }
+function surfaceDay(active, day){
+  if(!active || !current || !current.every(layer=>layer.surface))return null;
+  const key=site.value, selectedDate=data.dates[day], stamp=key+'/'+selectedDate;
+  if(surfaceRequest?.stamp!==stamp){
+    const request={stamp};
+    const expected=24*current.reduce((size,layer)=>size+layer.surface.pixels.length,0);
+    surfaceRequest=request;
+    window.solarSurfaces.day(key,selectedDate).then(frame=>{
+      if(frame.length!==expected)throw new Error('Invalid surface frame length');
+      if(surfaceRequest===request){request.frame=frame;refresh();}
+    }).catch(error=>{
+      console.warn('Surface detail unavailable',error);
+      if(surfaceRequest===request){request.failed=true;refresh();}
+    });
+  }
+  return surfaceRequest;
+}
 function refresh(){
   if(!data)return;
   const region=data.sites[site.value], stats=region.stats, selected=region.blocks[block.value];
@@ -263,10 +274,15 @@ function refresh(){
   mapColor.disabled=daily.checked||!viewer||!window.solarShadows;
   el('energy-legend').hidden=sunShade;
   el('sun-shade-legend').hidden=!sunShade;
-  loadRoofExposure(sunShade,index,day,h);
+  const detail=surfaceDay(hourly&&!daily.checked,day);
+  loadRoofExposure(sunShade&&!detail?.frame,index,day,h);
+  const detailStatus=el('surface-frame-status');
+  detailStatus.hidden=!hourly||daily.checked||!current;
+  detailStatus.textContent=detail?.frame?'Hourly colors vary within roofs and façades.':detail&&!detail.failed
+    ?'Loading roof and façade detail…':'Showing average energy per roof block and façade; sun and shade uses roof classes.';
   if(sunShade){
-    const state=roofExposure.failed?'Roof sunlight classes could not be loaded.':
-      roofExposure.frame===undefined?'Loading roof sunlight classes…':
+    const state=detail?.frame?'':roofExposure?.failed?'Roof sunlight classes could not be loaded.':
+      roofExposure?.frame===undefined?'Loading roof sunlight classes…':
       roofExposure.frame===null?'The sun is below the modeled horizon for this hour.':'';
     el('sun-shade-state').textContent=state;
   }
@@ -280,26 +296,30 @@ function refresh(){
   el('missing').textContent=fmt.format(stats.excluded_height_blocks);
   el('scale-max').textContent=hourly?(daily.checked?'6':'1'):'1,400';
   el('unit').textContent=hourly?(daily.checked?'kWh/m² / day':'kWh/m² / hour'):'kWh/m² / year';
-  el('compare-unit').textContent=hourly?(daily.checked?'MWh/km² of land for the selected day':'MWh/km² of land for the selected hour (HKT)'):'2024 modeled incident solar energy · GWh/km² of land';
-  const comparison=el('compare-body');comparison.replaceChildren();
-  for(const [name,item] of Object.entries(data.sites)){
-    const a=item.stats, unit=hourly?1000:1e6;
-    const r=hourly?(daily.checked?sum(item.hours.roof):item.hours.roof[index]):a.annual_roof_kwh;
-    const w=hourly?(daily.checked?sum(item.hours.wall):item.hours.wall[index]):a.annual_wall_kwh;
-    const row=comparison.insertRow();row.setAttribute('aria-current',String(name===site.value));
-    for(const value of [areaLabel(name),a.land_km2.toFixed(3),...([r,w,r+w].map(value=>fmt.format(value/a.land_km2/unit)))])
-      row.insertCell().textContent=value;
-  }
   if(hourly){
-    window.solarSeasonComparison?.render({data,area:site.value,day,areaLabel});
     if(viewer)window.solarShadows?.show({viewer,key:site.value,date:data.dates[day],hour:h,wholeDay:daily.checked,sunShade});
   }
-  window.solarRankings?.render({data,hourly,day,hour:h,wholeDay:daily.checked,area:site.value,selectBuilding,buildingLabel,areaLabel});
+  window.solarRankings?.render({data,hourly,day,hour:h,hourLabel:label,wholeDay:daily.checked,area:site.value,
+    selectBuilding,buildingLabel,areaLabel,mapControls:{season:date,area:site,hour:step}});
   if(!current||!viewer)return;
   const energyStamp=hourly ? (daily.checked ? 'day:'+day : 'hour:'+index) : 'annual';
+  let frameOffset=0;
   for(const layer of current){
-    const {count,buffer,texture,values,annual,height}=layer;
-    const frame=sunShade&&layer===current[0]?roofExposure.frame:null;
+    const {count,buffer,texture,values,annual,height,surface,material}=layer;
+    if(detail?.frame&&surface){
+      const size=surface.pixels.length;
+      const stamp='surface:'+index+':'+sunShade;
+      if(layerStamps.get(layer)!==stamp){
+        const offset=frameOffset+h*size;
+        window.solarSurfaces.paint(surface,detail.frame.subarray(offset,offset+size),sunShade,color,window.solarShadows.colors);
+        material.uniforms.surfaceDetail=1;
+        layerStamps.set(layer,stamp);
+      }
+      frameOffset+=24*size;
+      continue;
+    }
+    if(surface)material.uniforms.surfaceDetail=0;
+    const frame=sunShade&&layer===current[0]?roofExposure?.frame:null;
     const roofBits=frame?.count===count?frame.bits:null;
     const stamp=sunShade?(roofBits?'sun-shade:'+index:'sun-shade:context'):energyStamp;
     if(layerStamps.get(layer)===stamp)continue;
@@ -326,7 +346,7 @@ function refresh(){
   }
   viewer.scene.requestRender();
 }
-function mesh(rows, wall, values){
+function mesh(rows, wall, values, layout){
   const count=rows.length, height=Math.ceil(count/WIDTH);
   const annual=rows.map(row=>row[wall?3:2]);
   const positionIndex=wall?4:3, n=rows.reduce((sum,row)=>sum+row[positionIndex].length,0)/3;
@@ -344,22 +364,42 @@ function mesh(rows, wall, values){
   const texture=new Cesium.Texture({context:viewer.scene.context,width:WIDTH,height,
     source:{width:WIDTH,height,arrayBufferView:buffer},flipY:false,sampler:new Cesium.Sampler({
       minificationFilter:Cesium.TextureMinificationFilter.NEAREST,magnificationFilter:Cesium.TextureMagnificationFilter.NEAREST})});
+  let surface;
+  if(layout){
+    const {width,height,boxes}=layout;
+    const pixels=new Uint32Array(width*height), bytes=new Uint8Array(pixels.buffer);
+    const uv=window.solarSurfaces.coordinates(rows,positionIndex,boxes,width,height,wall);
+    const texture=new Cesium.Texture({context:viewer.scene.context,width,height,flipY:false,
+      source:{width,height,arrayBufferView:bytes},sampler:new Cesium.Sampler({
+        minificationFilter:Cesium.TextureMinificationFilter.NEAREST,magnificationFilter:Cesium.TextureMagnificationFilter.NEAREST})});
+    surface={width,height,pixels,bytes,texture,uv};
+  }
   const opacity=wall?1:0.95;
   const translucent=opacity<1;
-  const material=new Cesium.Material({translucent,fabric:{uniforms:{shade:Cesium.Material.DefaultImageId,opacity},source:
-    'czm_material czm_getMaterial(czm_materialInput mIn) {czm_material m=czm_getDefaultMaterial(mIn);m.diffuse=texture(shade,mIn.st).rgb;m.alpha=opacity;return m;}'}});
+  const uniforms={shade:Cesium.Material.DefaultImageId,opacity};
+  if(surface)Object.assign(uniforms,{surfaceShade:Cesium.Material.DefaultImageId,surfaceDetail:0});
+  const surfaceColor=surface?'if(surfaceDetail>0.5)m.diffuse=texture(surfaceShade,mIn.str.xy).rgb;':'';
+  const material=new Cesium.Material({translucent,fabric:{uniforms,source:
+    `czm_material czm_getMaterial(czm_materialInput mIn) {czm_material m=czm_getDefaultMaterial(mIn);m.diffuse=texture(shade,mIn.st).rgb;${surfaceColor}m.alpha=opacity;return m;}`}});
   material.uniforms.shade=texture;
+  if(surface)material.uniforms.surfaceShade=surface.texture;
+  const surfaceVertex=surface?'in vec2 surfaceUv;out vec2 detailUv;':'';
+  const surfaceCoordinate=surface?'detailUv=surfaceUv;':'';
+  const surfaceFragment=surface?'in vec2 detailUv;':'';
+  const surfaceInput=surface?'m.str=vec3(detailUv,0.0);':'';
   const appearance=new Cesium.Appearance({material,translucent,closed:false,
-    vertexShaderSource:'in vec3 position3DHigh;in vec3 position3DLow;in float batchId;in vec2 st;out vec2 uv;void main(){uv=st;gl_Position=czm_modelViewProjectionRelativeToEye*czm_computePosition();}',
-    fragmentShaderSource:'in vec2 uv;void main(){czm_materialInput m;m.st=uv;czm_material shaded=czm_getMaterial(m);out_FragColor=vec4(shaded.diffuse,shaded.alpha);}',
+    vertexShaderSource:`in vec3 position3DHigh;in vec3 position3DLow;in float batchId;in vec2 st;out vec2 uv;${surfaceVertex}void main(){uv=st;${surfaceCoordinate}gl_Position=czm_modelViewProjectionRelativeToEye*czm_computePosition();}`,
+    fragmentShaderSource:`in vec2 uv;${surfaceFragment}void main(){czm_materialInput m;m.st=uv;${surfaceInput}czm_material shaded=czm_getMaterial(m);out_FragColor=vec4(shaded.diffuse,shaded.alpha);}`,
     renderState:Cesium.Appearance.getDefaultRenderState(translucent,false)});
-  const geometry=new Cesium.Geometry({attributes:new Cesium.GeometryAttributes({
+  // GeometryAttributes only copies Cesium's built-in names, so pass the custom UVs directly.
+  const geometry=new Cesium.Geometry({attributes:{
     position:new Cesium.GeometryAttribute({componentDatatype:Cesium.ComponentDatatype.DOUBLE,componentsPerAttribute:3,values:p}),
-    st:new Cesium.GeometryAttribute({componentDatatype:Cesium.ComponentDatatype.FLOAT,componentsPerAttribute:2,values:st})}),
+    st:new Cesium.GeometryAttribute({componentDatatype:Cesium.ComponentDatatype.FLOAT,componentsPerAttribute:2,values:st}),
+    ...(surface&&{surfaceUv:new Cesium.GeometryAttribute({componentDatatype:Cesium.ComponentDatatype.FLOAT,componentsPerAttribute:2,values:surface.uv})})},
     primitiveType:Cesium.PrimitiveType.TRIANGLES,boundingSphere:Cesium.BoundingSphere.fromVertices(p)});
   const primitive=viewer.scene.primitives.add(new Cesium.Primitive({geometryInstances:new Cesium.GeometryInstance({geometry}),
     appearance,asynchronous:false,allowPicking:false,vertexCacheOptimize:false,compressVertices:false}));
-  return {primitive,texture,buffer,count,height,values,annual};
+  return {primitive,texture,buffer,count,height,values,annual,surface,material};
 }
 function fit(){
   if(!viewer||!data)return;
@@ -382,6 +422,7 @@ async function changeSite(){
   el('building-detail').hidden=true;
   if(current)for(const layer of current)layer.primitive.show=false;
   current=null;
+  surfaceRequest=null;
   if(hourly)daylight();
   refresh();
   if(!viewer)return;
@@ -402,10 +443,11 @@ async function changeSite(){
   try{
     if(!cache.has(key)){
       el('status').textContent='Preparing roofs and façades…';
-      const arrays=hourly?await Promise.all([inflate(region.roofWh),inflate(region.wallWh)]):[];
+      const arrays=hourly?await Promise.all([inflate(region.roofWh),inflate(region.wallWh),
+        window.solarSurfaces.layout(key).catch(error=>{console.warn(error);return null;})]):[];
       if(version!==serial)return;
-      cache.set(key,[mesh(region.roofs,false,hourly?new Uint16Array(arrays[0]):null),
-                     mesh(region.walls,true,hourly?new Uint16Array(arrays[1]):null)]);
+      cache.set(key,[mesh(region.roofs,false,hourly?new Uint16Array(arrays[0]):null,arrays[2]?.roof),
+                     mesh(region.walls,true,hourly?new Uint16Array(arrays[1]):null,arrays[2]?.wall)]);
     }
     current=cache.get(key);layers();refresh();el('status').textContent='';
   }catch(error){console.warn(error);el('status').textContent='3D rendering unavailable. Energy totals are still shown.';}
