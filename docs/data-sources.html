@@ -42,7 +42,7 @@
     </div>
     <div>
       <dt>Lands Department · Building</dt>
-      <dd>The annual and hourly incident solar maps use mapped footprints and base and top elevations. Blocks with missing or invalid height are excluded from the energy totals. The maps also use nearby footprints and elevations to draw simplified 3D buildings for context. <a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-building">Browse the building dataset</a>.</dd>
+      <dd>The annual and hourly incident solar maps use mapped footprints and base and top elevations. The saved atlas models 5,506 of 6,000 mapped blocks inside the four study areas. The other 494 lack a usable height and are excluded from energy totals. The maps also use nearby footprints and elevations to draw simplified 3D buildings for context. <a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-building">Browse the building dataset</a>.</dd>
     </div>
     <div>
       <dt>Lands Department · Geo-Reference Database iG1000</dt>
@@ -58,7 +58,7 @@
     </div>
     <div>
       <dt>Planning Department · 2025 Land Utilization</dt>
-      <dd>The 10 m gridded classification identifies water to exclude when calculating mapped land area. <a href="https://data.gov.hk/en-data/dataset/hk-pland-pland1-land-utilization-in-hong-kong-raster-grid/resource/a85e475c-81b2-4508-b9e0-f5b2efc9c9a5">Browse the 2025 land-use raster</a>.</dd>
+      <dd>The project uses the Planning Department's 10 m grid to exclude water when estimating mapped land area. The department describes the source as a broad land-use inventory, with limited precision for detailed calculations. <a href="https://data.gov.hk/en-data/dataset/hk-pland-pland1-land-utilization-in-hong-kong-raster-grid/resource/a85e475c-81b2-4508-b9e0-f5b2efc9c9a5">Browse the 2025 land-use raster</a>.</dd>
     </div>
   </dl>
   <p>The four study boundaries were traced from project reference screenshots and georeferenced against landmarks. <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> supplied reference coordinates.</p>
@@ -73,7 +73,7 @@
     </div>
     <div>
       <dt>Hong Kong Observatory · King's Park</dt>
-      <dd>Measured daily global solar radiation anchors the hourly estimates to Hong Kong calendar days. The 1991–2020 climate normals give a longer-term point of comparison. <a href="https://data.gov.hk/en-data/dataset/hk-hko-rss-daily-global-solar-radiation">Browse measured daily radiation</a> · <a href="https://www.hko.gov.hk/en/cis/normal/1991_2020/normals.htm#table6">Read the climate normals</a>.</dd>
+      <dd>All 366 saved daily observations match the Observatory's 2024 King's Park CSV. They sum to 5,005.17 MJ/m² (1,390.33 kWh/m²) of global horizontal irradiation. This is the daily calibration target for all four study areas. The 2024 mean was 13.66 MJ/m²/day, about 3.3% above the 1991–2020 normal of 13.23 MJ/m²/day. <a href="https://www.hko.gov.hk/en/wxinfo/pastwx/2024/ywx2024.htm">See the 2024 weather summary (Table 2b)</a> · <a href="https://data.gov.hk/en-data/dataset/hk-hko-rss-daily-global-solar-radiation">Browse measured daily radiation</a> · <a href="https://www.hko.gov.hk/en/cis/normal/1991_2020/normals.htm#table6">Read the climate normals</a>.</dd>
     </div>
   </dl>
 </section>
@@ -85,6 +85,7 @@
     <li><a href="./regional_solar_summary.csv" download>Annual incident solar energy</a></li>
     <li><a href="./regional_hourly_energy.csv" download>Hourly incident solar energy</a> · <a href="./regional_daily_energy.csv" download>Representative-day totals</a></li>
     <li><a href="./assets/notebook-pv-summary.csv" download>Notebook's annual PV electricity estimates</a> · <a href="./assets/notebook-roof-sensitivity.csv" download>Roof screening threshold sensitivity</a></li>
+    <li><a href="./assets/pv-utility-2024.json" download>2024 modeled PV generation and utility emission factors used by the annual atlas</a></li>
   </ul>
 </section>
 </main>

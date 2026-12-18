@@ -30,7 +30,7 @@
 <p class="lede">Rooftops account for about 98% of the modeled electricity across the four study areas. Tin Shui Wai leads in total output. Kwun Tong leads per square kilometer of mapped land.</p>
 
 <section aria-labelledby="pv-results">
-  <h2 id="pv-results">Full-region electricity estimates</h2>
+  <h2 id="pv-results">Electricity estimates for the four study areas</h2>
   <p>The notebook estimates 223,566 MWh/year across 5,868 building models based on the screened 2024 scenario. Applying rooftop area and irradiation screening reduces the aggregate rooftop estimate by 47.3% from the unshaded, area-based rooftop baseline.</p>
   <div class="data-table-wrap" tabindex="0" role="region" aria-label="Full-region PV results">
     <table>
@@ -45,7 +45,15 @@
       </tbody>
     </table>
   </div>
+  <p>Across the four study areas, modeled rooftop generation is 246.94, 219.09 and 187.76 GWh/year at minimum irradiation thresholds of 900, 1,000 and 1,100 kWh/m²/year, respectively. These scenarios show how the screening rule changes the result. <a href="./assets/notebook-roof-sensitivity.csv" download>Download the rooftop sensitivity results</a>.</p>
   <p>Values are rounded independently. <a href="./assets/notebook-pv-summary.csv" download>Download the underlying notebook results</a>.</p>
+</section>
+
+<section aria-labelledby="government-comparison">
+  <h2 id="government-comparison">Comparison with Hong Kong government data</h2>
+  <p>The Electrical and Mechanical Services Department (EMSD) solar map screens out rooftop pixels below 800 kWh/m²/year of global horizontal irradiation and uses a 75% performance ratio. This project's main scenario uses 1,000 kWh/m²/year and an 80% rooftop performance ratio. EMSD also applies slope, perimeter and minimum-area rules. <a href="https://solarmap.emsd.gov.hk/files/guideline_en.pdf#page=3">Read the EMSD solar map methodology</a>.</p>
+  <p>The project's modeled rooftop yield is about 991 kWh per kWp of assumed rooftop PV capacity. EMSD measured 943 kWh/kWp at its headquarters in 2006. The modeled façade yield is about 606 kWh/kWp, compared with about 336–342 kWh/kWp from two vertical strings in an EMSD 2023 trial. The trials cover specific installations with different orientations, shading, equipment and weather. A matched comparison for the modeled buildings is still pending. <a href="https://www.emsd.gov.hk/filemanager/conferencepaper/en/upload/24/ICEE2007_paper.pdf#page=3">EMSD headquarters measurements</a> · <a href="https://inno.emsd.gov.hk/filemanager/successcase/common/upload/8/181/EMSD-M%26V-P0208-W0376-S1005_Final.pdf#page=33">EMSD vertical PV trial</a>.</p>
+  <p>The archived notebook CSV uses a uniform 0.57 kg CO₂e/kWh for its carbon estimate. The government's 2024 utility factors are 0.60 for HK Electric (Central) and 0.38 for CLP (Mong Kok, Kwun Tong and Tin Shui Wai). Applying these factors to the same modeled generation produces an indicative grid-emissions equivalent of about 94,900 tonnes CO₂e per year, compared with about 127,400 tonnes using the notebook factor. This calculation uses annual average factors. Actual avoided emissions depend on when electricity is generated and what generation it displaces. <a href="https://cnsd.gov.hk/wp-content/uploads/2026/03/Carbon-Audit-Guidelines-for-Buildings-2026_r2_clean.pdf#page=40">Government carbon audit factors</a> · <a href="https://www.eeb.gov.hk/en/energy/energy.html">Utility service areas</a>.</p>
 </section>
 
 <section aria-labelledby="incident-results">

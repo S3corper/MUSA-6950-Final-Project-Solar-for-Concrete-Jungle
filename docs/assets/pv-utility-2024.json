@@ -1,0 +1,37 @@
+{
+  "year": 2024,
+  "emissionsUnit": "kg CO2e/kWh",
+  "sources": {
+    "emissionFactors": "https://cnsd.gov.hk/wp-content/uploads/2026/03/Carbon-Audit-Guidelines-for-Buildings-2026_r2_clean.pdf#page=40",
+    "utilityServiceAreas": "https://www.eeb.gov.hk/en/energy/energy.html",
+    "modeledGeneration": "notebook-pv-summary.csv"
+  },
+  "utilities": {
+    "hk-electric": {
+      "name": "HK Electric",
+      "kgCo2ePerKwh": 0.6
+    },
+    "clp": {
+      "name": "CLP",
+      "kgCo2ePerKwh": 0.38
+    }
+  },
+  "areas": {
+    "Central": {
+      "utility": "hk-electric",
+      "modeledPvMwh": 45259.77281
+    },
+    "Mong Kok": {
+      "utility": "clp",
+      "modeledPvMwh": 47567.81421
+    },
+    "Kwun Tong": {
+      "utility": "clp",
+      "modeledPvMwh": 51163.7396
+    },
+    "Tin Shui Wai": {
+      "utility": "clp",
+      "modeledPvMwh": 79575.12343
+    }
+  }
+}

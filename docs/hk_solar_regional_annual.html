@@ -32,6 +32,12 @@ button{cursor:pointer}button:hover{background:#e4efed}input{accent-color:#116577
 dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px;border-bottom:1px solid #dce6e2;padding:6px 0}dt,dd{margin:0}dd{font-weight:700;white-space:nowrap}
 #block{max-width:100%;width:100%}details{font-size:.85rem;margin-top:13px}summary{cursor:pointer}.source{font-size:.82rem;margin-top:14px}
 [hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}#scene{height:52vh}}
+.atlas-page{--factor-hk-electric:#94410c;--factor-clp:#6938a0}
+#utility-legend{display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+#utility-legend .factor-swatch{display:inline-block;width:1.1em;border-top:4px solid;vertical-align:middle;margin-right:.25em}
+#pv-comparison{border-top:1px solid #dce6e2;padding-top:.6rem;margin-top:.8rem}
+#pv-comparison p{font-size:.85rem}
+#pv-comparison dd{white-space:normal;text-align:right}
 </style>
 <link rel="stylesheet" href="./assets/editorial.css">
 <link rel="stylesheet" href="./assets/atlas-help.css">
@@ -64,6 +70,7 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
     <div class="controls">
       <label>Area <select id="site"></select></label><label><input id="roof" type="checkbox" checked> Roofs</label>
       <label><input id="walls" type="checkbox" checked> Façades</label><label><input id="boundary" type="checkbox" checked> Boundary</label>
+      <label><input id="utility-colors" type="checkbox" disabled aria-describedby="utility-legend"> Color boundary by utility</label>
       <button id="reset" type="button">Fit area</button>
     </div>
     <div class="map-toolbar-actions">
@@ -128,7 +135,12 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
     <p id="sun-shade-state"></p>
   </div>
   <p id="surface-frame-status" class="map-key" role="status" hidden></p>
-  <p class="map-key">Teal outline: study boundary · Gray outlines: missing heights</p>
+  <p class="map-key"><span id="boundary-key">Teal outline: study boundary</span> · Gray outlines: missing heights</p>
+  <p id="utility-legend" class="map-key" hidden>
+    <strong>2024 utility factors (kg CO₂e/kWh)</strong>
+    <span><span class="factor-swatch" style="color:var(--factor-hk-electric)" aria-hidden="true"></span><span id="factor-hk-electric"></span></span>
+    <span><span class="factor-swatch" style="color:var(--factor-clp)" aria-hidden="true"></span><span id="factor-clp"></span></span>
+  </p>
   <div id="status" role="status">Loading regional data…</div>
 </section>
 <aside class="panel metrics">
@@ -140,6 +152,15 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
   <h2>Study coverage</h2>
   <dl><div><dt>Land area</dt><dd id="land"></dd></div><div><dt>Full outline</dt><dd id="area"></dd></div><div><dt>Modeled building blocks</dt><dd id="buildings"></dd></div>
   <div><dt>Missing or invalid heights</dt><dd id="missing"></dd></div></dl>
+  <section id="pv-comparison" aria-labelledby="pv-comparison-title" hidden>
+    <h2 id="pv-comparison-title">2024 PV scenario · <span id="pv-area"></span></h2>
+    <dl>
+      <div><dt>Modeled electricity</dt><dd id="pv-generation"></dd></div>
+      <div><dt>Utility factor</dt><dd id="pv-factor"></dd></div>
+      <div><dt>Grid-emissions equivalent</dt><dd id="pv-emissions"></dd></div>
+    </dl>
+    <p>Whole study area. The notebook's PV estimate uses a separate screening model. The carbon calculation uses the utility's average factor. <a href="./conclusion.html#government-comparison">See the government comparison</a>.</p>
+  </section>
   <button type="button" id="atlas-methods-open" class="atlas-methods-open"
         aria-haspopup="dialog" aria-controls="atlas-methods">
   Methods and limitations
@@ -155,7 +176,7 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
   <ul>
     <li>Hong Kong Lands Department footprints and heights define flat roofs and extruded façades. The terrain layer provides visual context. The shadow and energy calculations use a 4 m building-height grid and a 174 m search distance and omit terrain, trees, glazing and rooftop equipment.</li>
     <li>Study boundaries were traced from supplied maps and aligned to landmarks. Neighboring buildings can cast shadows into the study areas. Blocks with missing or invalid heights appear as gray outlines and are excluded from the energy and shadow estimates.</li>
-    <li>The model uses calibrated 2024 NASA POWER radiation. Hourly values use Hong Kong time.</li>
+    <li>The model uses NASA POWER hourly estimates calibrated to 366 daily observations from the Hong Kong Observatory’s King’s Park station. Annual horizontal irradiation at the station totaled 1,390.33 kWh/m². <a href="./data-sources.html#weather-sources">See the weather data check</a>.</li>
   </ul>
   <div class="atlas-methods-links">
     <a href="./methodology.html">Read the methodology</a>
@@ -188,7 +209,37 @@ dl{margin:.3rem 0 1rem}dl div{display:flex;justify-content:space-between;gap:5px
 <script type="module">
 const MODE='annual', hourly=MODE==='hourly';
 const el=id=>document.getElementById(id), site=el('site'), block=el('block'), date=el('date'), step=el('steps'), daily=el('full-day');
-const mapColor=el('hourly-map-color');
+const mapColor=el('hourly-map-color'), utilityColors=el('utility-colors');
+let pvUtilityData=null, boundaryLines=[];
+function updateUtilityView(){
+  const estimate=pvUtilityData?.areas[site.value];
+  if(!estimate)return;
+  const utility=pvUtilityData.utilities[estimate.utility];
+  const active=utilityColors.checked && el('boundary').checked;
+  el('utility-legend').hidden=!active;
+  el('boundary-key').textContent=active?'Study boundary colored by utility':'Teal outline: study boundary';
+  el('pv-area').textContent=site.value;
+  el('pv-generation').textContent=(estimate.modeledPvMwh/1000).toFixed(2)+' GWh/yr';
+  el('pv-factor').textContent=utility.name+' · '+utility.kgCo2ePerKwh.toFixed(2)+' kg CO₂e/kWh';
+  el('pv-emissions').textContent=Math.round(estimate.modeledPvMwh*utility.kgCo2ePerKwh).toLocaleString('en-HK')+' t CO₂e/yr';
+  el('pv-comparison').hidden=false;
+  if(!viewer || !boundaryLines.length)return;
+  const color=active?getComputedStyle(el('main-content')).getPropertyValue('--factor-'+estimate.utility).trim():'#087d82';
+  for(const line of boundaryLines){
+    line.width=active?6:3;
+    line.material.color=Cesium.Color.fromCssColorString(color);
+  }
+}
+async function loadPvUtilityData(){
+  const response=await fetch('./assets/pv-utility-2024.json');
+  if(!response.ok)throw new Error('PV utility data request failed');
+  pvUtilityData=await response.json();
+  for(const [key, utility] of Object.entries(pvUtilityData.utilities)){
+    el('factor-'+key).textContent=utility.name+' '+utility.kgCo2ePerKwh.toFixed(2);
+  }
+  utilityColors.disabled=false;
+  layers();
+}
 const fmt=new Intl.NumberFormat('en-HK',{maximumFractionDigits:1});
 const energy=n=>fmt.format(n)+' kWh', label=h=>String(h).padStart(2,'0')+':00';
 const WIDTH=512, palette=[[21,36,191],[38,139,233],[20,220,225],[140,242,134],[249,233,56],[255,147,21],[237,53,9]];
@@ -409,6 +460,7 @@ function fit(){
   viewer.camera.flyToBoundingSphere(sphere,{duration:0,offset:new Cesium.HeadingPitchRange(.3,-.82,sphere.radius*2.7)});
 }
 function layers(){
+  updateUtilityView();
   if(!viewer)return;
   if(current){current[0].primitive.show=el('roof').checked;current[1].primitive.show=el('walls').checked;}
   if(outlines)outlines.show=el('boundary').checked;
@@ -425,19 +477,22 @@ async function changeSite(){
   surfaceRequest=null;
   if(hourly)daylight();
   refresh();
-  if(!viewer)return;
+  if(!viewer){updateUtilityView();return;}
+  boundaryLines=[];
   if(outlines)viewer.dataSources.remove(outlines,true);
   outlines=new Cesium.CustomDataSource(key+' boundary');
   for(const ring of region.rings){
     const positions=Cesium.Cartesian3.fromDegreesArrayHeights(ring);
     const line=new Cesium.PolylineOutlineMaterialProperty({color:Cesium.Color.fromCssColorString('#087d82'),outlineColor:Cesium.Color.WHITE,outlineWidth:1});
-    outlines.entities.add({polyline:{positions,width:3,material:line,clampToGround:true}});
+    const entity=outlines.entities.add({polyline:{positions,width:3,material:line,clampToGround:true}});
+    boundaryLines.push(entity.polyline);
   }
   for(const ring of region.missingRings){
     outlines.entities.add({polyline:{positions:Cesium.Cartesian3.fromDegreesArrayHeights(ring),
       width:2,material:Cesium.Color.fromCssColorString('#718281'),clampToGround:true}});
   }
   viewer.dataSources.add(outlines);
+  layers();
   fit();
   window.solarContext?.showArea({viewer,key,region});
   try{
@@ -481,6 +536,7 @@ function selectBuilding(area,blockKey){
 block.onchange=()=>{stop();focusSelection();refresh();};
 date.onchange=()=>{stop();if(hourly)daylight();refresh();};
 for(const key of ['roof','walls','boundary'])el(key).onchange=layers;
+utilityColors.onchange=layers;
 site.onchange=()=>{stop();changeSite();};el('reset').onclick=fit;
 async function start(){
   el('time-controls').hidden=el('daily-totals').hidden=!hourly;
@@ -495,6 +551,7 @@ async function start(){
   }
   await buildingIndex;
   for(const key of Object.keys(data.sites))site.add(new Option(areaLabel(key),key));
+  loadPvUtilityData().catch(error=>console.warn('PV utility comparison unavailable',error));
   for(const [i,d] of data.dates.entries())date.add(new Option(window.solarSeasons?.label(d) ?? d,i));
   date.value=String(data.dates.length-1);
   try{
